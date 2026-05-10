@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+chromadb
+langchain
+langchain-community
+google-generativeai
+python-dotenv
+pydantic
