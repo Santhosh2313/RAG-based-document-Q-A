@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Document Q&A</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 0.75rem;
+            background: #0f172a;
+            border: 2px dashed #334155;
+            border-radius: 0.75rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        input[type="file"]:hover {
+            border-color: var(--primary);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #status, #answer {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            display: none;
+        }
+
+        .success { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
+        .error { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .info { background: rgba(99, 102, 241, 0.1); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .response-box {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #0f172a;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 100px;
+            position: relative;
+        }
+
+        .response-box h3 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        #answerText {
+            line-height: 1.6;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>RAG AI Assistant</h1>
+        <p class="subtitle">Upload a PDF and ask questions about its content.</p>
+
+        <div class="section">
+            <label for="pdfFile">Step 1: Upload Document</label>
+            <div class="input-group">
+                <input type="file" id="pdfFile" accept=".pdf">
+                <button id="uploadBtn">
+                    <span>Upload</span>
+                    <div class="loading-spinner" id="uploadSpinner"></div>
+                </button>
+            </div>
+            <div id="status"></div>
+        </div>
+
+        <div class="section">
+            <label for="queryInput">Step 2: Ask a Question</label>
+            <div class="input-group">
+                <input type="text" id="queryInput" placeholder="e.g. What is the main topic of this document?">
+                <button id="askBtn">
+                    <span>Ask</span>
+                    <div class="loading-spinner" id="askSpinner"></div>
+                </button>
+            </div>
+        </div>
+
+        <div class="response-box">
+            <h3>Answer</h3>
+            <div id="answerText">Waiting for your question...</div>
+        </div>
+    </div>
+
+    <script>
+        const uploadBtn = document.getElementById('uploadBtn');
+        const askBtn = document.getElementById('askBtn');
+        const pdfFile = document.getElementById('pdfFile');
+        const queryInput = document.getElementById('queryInput');
+        const status = document.getElementById('status');
+        const answerText = document.getElementById('answerText');
+        const uploadSpinner = document.getElementById('uploadSpinner');
+        const askSpinner = document.getElementById('askSpinner');
+
+        function showMessage(el, msg, type) {
+            el.textContent = msg;
+            el.className = type;
+            el.style.display = 'block';
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            const file = pdfFile.files[0];
+            if (!file) {
+                showMessage(status, 'Please select a file first.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadBtn.disabled = true;
+            uploadSpinner.style.display = 'block';
+            status.style.display = 'none';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage(status, result.detail || 'Upload successful!', 'success');
+                } else {
+                    showMessage(status, result.detail || 'Upload failed.', 'error');
+                }
+            } catch (error) {
+                showMessage(status, 'Network error. Is the server running?', 'error');
+            } finally {
+                uploadBtn.disabled = false;
+                uploadSpinner.style.display = 'none';
+            }
+        });
+
+        askBtn.addEventListener('click', async () => {
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            askBtn.disabled = true;
+            askSpinner.style.display = 'block';
+            answerText.textContent = 'Thinking...';
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    answerText.textContent = result.answer;
+                } else {
+                    answerText.textContent = 'Error: ' + (result.detail || 'Failed to get answer.');
+                }
+            } catch (error) {
+                answerText.textContent = 'Network error. Is the server running?';
+            } finally {
+                askBtn.disabled = false;
+                askSpinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
