@@ -39,12 +39,6 @@ A **full‑stack Retrieval‑Augmented Generation (RAG)** application that lets 
 - **Git**
 - (Optional) **Docker** for containerised deployment
 
-### Clone the repository
-```bash
-git clone https://github.com/your-username/rag-doc-qa.git
-cd rag-doc-qa
-```
-
 ### Install dependencies
 ```bash
 python -m venv .venv
@@ -90,19 +84,3 @@ The container will expose the same FastAPI API on port 8000.
 | `POST` | `/ask` | Submit a JSON body with `{"query": "..."}`. Returns `{ "answer": "..." }`. |
 
 ---
-
-## 🤝 Contributing
-Contributions are welcome! Please:
-1. Fork the repo.
-2. Create a feature branch (`git checkout -b feature/awesome‑feature`).
-3. Open a Pull Request with a clear description of changes.
-
----
-
-## 📄 License
-This project is licensed under the **MIT License** – see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙋‍♀️ Support
-If you encounter any issues, feel free to open an issue or join the discussion in the repository's **Discussions** tab.
